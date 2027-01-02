@@ -16,9 +16,12 @@
  */
 package org.apache.camel.component.hashicorp.vault;
 
+import java.util.Set;
+
 import org.apache.camel.console.DevConsole;
 import org.apache.camel.support.PluginHelper;
 import org.apache.camel.test.junit6.CamelTestSupport;
+import org.apache.camel.util.json.JsonArray;
 import org.apache.camel.util.json.JsonObject;
 import org.apache.camel.vault.HashicorpVaultConfiguration;
 import org.junit.jupiter.api.Test;
@@ -73,5 +76,31 @@ public class SecretsDevConsoleTest extends CamelTestSupport {
         assertEquals("AppRole", out.getString("login"));
         String text = (String) con.call(DevConsole.MediaType.TEXT);
         assertTrue(text.contains("Login: AppRole"), text);
+    }
+
+    @Test
+    void testSecretsConsoleListsSecretsInUse() {
+        HashicorpVaultPropertiesFunction pf = new HashicorpVaultPropertiesFunction() {
+            @Override
+            public Set<String> getSecrets() {
+                return Set.of("myengine:beta", "alpha");
+            }
+        };
+        context.getPropertiesComponent().addPropertiesFunction(pf);
+
+        SecretsDevConsole con = new SecretsDevConsole();
+        con.setCamelContext(context);
+        con.start();
+
+        String text = (String) con.call(DevConsole.MediaType.TEXT);
+        assertTrue(text.contains("Secrets in use:"), text);
+        assertTrue(text.indexOf("alpha") < text.indexOf("myengine:beta"), text);
+
+        JsonObject out = (JsonObject) con.call(DevConsole.MediaType.JSON);
+        JsonArray secrets = out.getCollection("secrets");
+        assertNotNull(secrets);
+        assertEquals(2, secrets.size());
+        assertEquals("alpha", ((JsonObject) secrets.get(0)).getString("name"));
+        assertEquals("myengine:beta", ((JsonObject) secrets.get(1)).getString("name"));
     }
 }

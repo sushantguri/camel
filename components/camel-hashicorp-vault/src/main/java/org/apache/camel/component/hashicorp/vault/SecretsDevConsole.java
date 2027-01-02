@@ -16,6 +16,9 @@
  */
 package org.apache.camel.component.hashicorp.vault;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 
 import org.apache.camel.spi.Metadata;
@@ -26,21 +29,26 @@ import org.apache.camel.util.json.JsonRecordSupport;
 import org.apache.camel.vault.HashicorpVaultConfiguration;
 
 @DevConsole(name = "hashicorp-secrets", displayName = "HashiCorp Secrets",
-            description = "Shows the HashiCorp Vault configuration: host, port, scheme and login method")
+            description = "Shows the HashiCorp Vault configuration: host, port, scheme, login method, and the secrets resolved by hashicorp: placeholders")
 public class SecretsDevConsole extends AbstractDevConsole {
+
+    public record SecretEntry(
+            @Metadata(description = "The secret name") String name) {
+    }
 
     public record Response(
             @Metadata(description = "The Vault host (only present when configured)") String host,
             @Metadata(description = "The Vault port (only present when configured)") String port,
             @Metadata(description = "The Vault scheme (only present when configured)") String scheme,
-            @Metadata(description = "The login method (only present when configured)") String login) {
+            @Metadata(description = "The login method (only present when configured)") String login,
+            @Metadata(description = "The names of the secrets resolved by hashicorp: property placeholders, sorted (only present when the HashiCorp Vault properties function is active)") List<SecretEntry> secrets) {
     }
 
     private HashicorpVaultPropertiesFunction propertiesFunction;
 
     public SecretsDevConsole() {
         super("camel", "hashicorp-secrets", "HashiCorp Secrets",
-              "Shows the HashiCorp Vault configuration: host, port, scheme and login method");
+              "Shows the HashiCorp Vault configuration: host, port, scheme, login method, and the secrets resolved by hashicorp: placeholders");
     }
 
     @Override
@@ -68,6 +76,17 @@ public class SecretsDevConsole extends AbstractDevConsole {
             sb.append(String.format("%n    Login: %s", login(hashicorp)));
         }
 
+        if (propertiesFunction != null) {
+            sb.append("\n\nSecrets in use:");
+
+            List<String> sorted = new ArrayList<>(propertiesFunction.getSecrets());
+            Collections.sort(sorted);
+
+            for (String sec : sorted) {
+                sb.append(String.format("%n    %s", sec));
+            }
+        }
+
         return sb.toString();
     }
 
@@ -86,6 +105,7 @@ public class SecretsDevConsole extends AbstractDevConsole {
         String port = null;
         String scheme = null;
         String login = null;
+        List<SecretEntry> secrets = null;
 
         HashicorpVaultConfiguration hashicorp = getCamelContext().getVaultConfiguration().getHashicorpVaultConfiguration();
         if (hashicorp != null) {
@@ -95,7 +115,18 @@ public class SecretsDevConsole extends AbstractDevConsole {
             login = login(hashicorp);
         }
 
-        Response response = new Response(host, port, scheme, login);
+        if (propertiesFunction != null) {
+            List<String> sorted = new ArrayList<>(propertiesFunction.getSecrets());
+            Collections.sort(sorted);
+
+            List<SecretEntry> arr = new ArrayList<>();
+            for (String sec : sorted) {
+                arr.add(new SecretEntry(sec));
+            }
+            secrets = arr;
+        }
+
+        Response response = new Response(host, port, scheme, login, secrets);
         return JsonRecordSupport.toJsonObject(response);
     }
 }

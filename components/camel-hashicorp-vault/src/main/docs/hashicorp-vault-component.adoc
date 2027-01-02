@@ -822,7 +822,7 @@ This approach will return the username field of the database secret with version
 
 The only requirement is adding the camel-hashicorp-vault jar to your Camel application.
 
-[summary="camel.vault.hashicorp.refreshEnabled, refreshPeriod, secrets list with engine:path and patterns; context-reload-enabled",summary-hash=0b51f900]
+[summary="camel.vault.hashicorp.refreshEnabled, refreshPeriod, secrets list with engine:path; context-reload-enabled",summary-hash=2c9e280b]
 === Automatic Camel context reloading on Secret Refresh
 
 Being able to reload Camel context on a Secret Refresh could be done by specifying the usual credentials (the same used for HashiCorp Vault Property Function).
@@ -857,12 +857,11 @@ camel.vault.hashicorp.secrets=database,api-keys
 camel.main.context-reload-enabled = true
 ----
 
-where `camel.vault.hashicorp.refreshEnabled` will enable the automatic context reload, `camel.vault.hashicorp.refreshPeriod` is the interval of time between two different checks for update events (default 60000ms), and `camel.vault.hashicorp.secrets` is a comma-separated list of secret names (or patterns) to check for updates.
+where `camel.vault.hashicorp.refreshEnabled` will enable the automatic context reload, `camel.vault.hashicorp.refreshPeriod` is the interval of time between two different checks for update events (default 60000ms), and `camel.vault.hashicorp.secrets` is a comma-separated list of secret paths to check for updates.
 
 The secret names should use the following format:
 - `mysecret` or `path/to/secret` - tracks a secret in the default `secret` engine
 - `myengine:mysecret` or `myengine:path/to/secret` - tracks a secret in the `myengine` engine (use `:` to separate engine from path)
-- You can use patterns like `database*` to match multiple secrets
 
 Note that `camel.vault.hashicorp.secrets` is not mandatory: if not specified the task responsible for checking updates events will take into account all the properties with a `hashicorp:` prefix.
 Such a secret is tracked in the engine of the property, in the format above (`hashicorp:myengine:mysecret` is tracked as `myengine:mysecret`, `hashicorp:secret:mysecret` as `mysecret`), and its first check compares the version in Vault with the version that was resolved, so an update made before the first check also triggers a reload.
